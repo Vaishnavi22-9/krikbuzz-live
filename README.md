@@ -97,13 +97,13 @@ npm run dev
 ## 📸 Screenshots
 
 ### Home & Live Score
-![Live Score](screenshot1.png)
+![Live Score](Screenshot%202026-12-26%20152656.png)
 
 ### Match Commentary
-![Commentary](screenshot2.png)
+![Commentary](Screenshot%202026-12-26%20152715.png)
 
 ### Fan Chat
-![Fan Chat](screenshot3.png)
+![Fan Chat](Screenshot%202026-12-26%20152729.png)
 ## 👩‍💻 Developer
 
 **Vaishnavi**
