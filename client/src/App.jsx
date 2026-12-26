@@ -1,14 +1,21 @@
 
+
 import { useState, useEffect } from "react";
 import axios from "axios";
 import { io } from "socket.io-client";
 import "./App.css";
 
-const API = "http://127.0.0.1:5000/api";
+// Backend connection
+const API =
+  import.meta.env.VITE_API_URL ||
+  "http://127.0.0.1:5000/api";
+
+const SOCKET_URL = API.replace(/\/api$/, "");
 
 function App() {
   const [showAuth, setShowAuth] = useState(false);
   const [isLogin, setIsLogin] = useState(true);
+
   const [user, setUser] = useState(
     JSON.parse(localStorage.getItem("user") || "null")
   );
@@ -48,7 +55,9 @@ function App() {
       let lastSeq = 0;
 
       try {
-        const response = await axios.get(`${API}/matches/demo/balls`);
+        const response = await axios.get(
+          `${API}/matches/demo/balls`
+        );
 
         if (cancelled) return;
 
@@ -67,7 +76,7 @@ function App() {
 
       if (cancelled) return;
 
-      socket = io("http://127.0.0.1:5000", {
+      socket = io(SOCKET_URL, {
         path: "/ws",
         transports: ["websocket"],
         query: {
@@ -80,8 +89,13 @@ function App() {
         setBalls((previous) => {
           const ballMap = new Map();
 
-          previous.forEach((ball) => ballMap.set(ball.seq, ball));
-          newBalls.forEach((ball) => ballMap.set(ball.seq, ball));
+          previous.forEach((ball) =>
+            ballMap.set(ball.seq, ball)
+          );
+
+          newBalls.forEach((ball) =>
+            ballMap.set(ball.seq, ball)
+          );
 
           return Array.from(ballMap.values()).sort(
             (a, b) => a.seq - b.seq
@@ -91,15 +105,23 @@ function App() {
         setMatchError("");
       };
 
-      socket.on("replay", (data) => addBalls(data.balls || []));
-      socket.on("ball", (ball) => addBalls([ball]));
+      socket.on("replay", (data) =>
+        addBalls(data.balls || [])
+      );
+
+      socket.on("ball", (ball) =>
+        addBalls([ball])
+      );
 
       socket.on("connect", () => {
         console.log("WebSocket connected successfully!");
       });
 
       socket.on("connect_error", (error) => {
-        console.error("WebSocket connection error:", error.message);
+        console.error(
+          "WebSocket connection error:",
+          error.message
+        );
       });
     };
 
@@ -107,13 +129,21 @@ function App() {
 
     return () => {
       cancelled = true;
-      if (socket) socket.disconnect();
+
+      if (socket) {
+        socket.disconnect();
+      }
     };
   }, []);
 
   // Match statistics
-  const indiaBalls = balls.filter((ball) => ball.innings === 1);
-  const australiaBalls = balls.filter((ball) => ball.innings === 2);
+  const indiaBalls = balls.filter(
+    (ball) => ball.innings === 1
+  );
+
+  const australiaBalls = balls.filter(
+    (ball) => ball.innings === 2
+  );
 
   const getInningsStats = (inningsBalls) => {
     const runs = inningsBalls.reduce(
@@ -121,7 +151,9 @@ function App() {
       0
     );
 
-    const wickets = inningsBalls.filter((ball) => ball.wicket).length;
+    const wickets = inningsBalls.filter(
+      (ball) => ball.wicket
+    ).length;
 
     const legalBalls = inningsBalls.filter(
       (ball) => ball.legal !== false
@@ -133,7 +165,13 @@ function App() {
       ? (runs / (legalBalls / 6)).toFixed(2)
       : "0.00";
 
-    return { runs, wickets, legalBalls, overs, runRate };
+    return {
+      runs,
+      wickets,
+      legalBalls,
+      overs,
+      runRate
+    };
   };
 
   const india = getInningsStats(indiaBalls);
@@ -143,7 +181,9 @@ function App() {
   const currentInnings = latestBall?.innings || 1;
 
   const currentTeamBalls =
-    currentInnings === 1 ? indiaBalls : australiaBalls;
+    currentInnings === 1
+      ? indiaBalls
+      : australiaBalls;
 
   const currentOverNumber = latestBall?.over;
 
@@ -151,16 +191,21 @@ function App() {
     (ball) => ball.over === currentOverNumber
   );
 
-  const recentCommentary = [...balls].reverse().slice(0, 10);
+  const recentCommentary = [...balls]
+    .reverse()
+    .slice(0, 10);
 
   // Login and signup
   const handleAuth = async (e) => {
     e.preventDefault();
+
     setMessage("");
     setLoading(true);
 
     try {
-      const endpoint = isLogin ? "/auth/login" : "/auth/signup";
+      const endpoint = isLogin
+        ? "/auth/login"
+        : "/auth/signup";
 
       const response = await axios.post(API + endpoint, {
         ...(isLogin ? {} : { name }),
@@ -168,21 +213,33 @@ function App() {
         password
       });
 
-      localStorage.setItem("token", response.data.token);
-      localStorage.setItem("user", JSON.stringify(response.data.user));
+      localStorage.setItem(
+        "token",
+        response.data.token
+      );
+
+      localStorage.setItem(
+        "user",
+        JSON.stringify(response.data.user)
+      );
 
       setUser(response.data.user);
+
       setMessage(
-        isLogin ? "Login successful!" : "Account created successfully!"
+        isLogin
+          ? "Login successful!"
+          : "Account created successfully!"
       );
 
       setName("");
       setEmail("");
       setPassword("");
       setShowAuth(false);
+
     } catch (error) {
       setMessage(
-        error.response?.data?.message || "Something went wrong. Try again."
+        error.response?.data?.message ||
+        "Something went wrong. Try again."
       );
     } finally {
       setLoading(false);
@@ -212,15 +269,25 @@ function App() {
       }
 
       try {
-        const response = await axios.get(`${API}/predictions`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
+        const response = await axios.get(
+          `${API}/predictions`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`
+            }
+          }
+        );
 
-        setPredictions(response.data.predictions || []);
+        setPredictions(
+          response.data.predictions || []
+        );
+
         setPredictionMessage("");
+
       } catch (error) {
         setPredictionMessage(
-          error.response?.data?.message || "Unable to load saved predictions."
+          error.response?.data?.message ||
+          "Unable to load saved predictions."
         );
       }
     };
@@ -231,35 +298,62 @@ function App() {
   // Leaderboard
   const fetchLeaderboard = async () => {
     try {
-      const response = await axios.get(`${API}/predictions/leaderboard`);
-      setLeaderboard(response.data.leaderboard || []);
+      const response = await axios.get(
+        `${API}/predictions/leaderboard`
+      );
+
+      setLeaderboard(
+        response.data.leaderboard || []
+      );
+
       setLeaderboardError("");
+
     } catch (error) {
       setLeaderboardError(
-        error.response?.data?.message || "Unable to load leaderboard."
+        error.response?.data?.message ||
+        "Unable to load leaderboard."
       );
     }
   };
 
   useEffect(() => {
     fetchLeaderboard();
-    const interval = setInterval(fetchLeaderboard, 10000);
+
+    const interval = setInterval(
+      fetchLeaderboard,
+      10000
+    );
+
     return () => clearInterval(interval);
   }, []);
 
   // Fan chat
   const fetchChatMessages = async () => {
     try {
-      const response = await axios.get(`${API}/chat/demo`);
-      setChatMessages(response.data.messages || []);
+      const response = await axios.get(
+        `${API}/chat/demo`
+      );
+
+      setChatMessages(
+        response.data.messages || []
+      );
+
     } catch (error) {
-      console.error("Unable to load chat messages:", error.message);
+      console.error(
+        "Unable to load chat messages:",
+        error.message
+      );
     }
   };
 
   useEffect(() => {
     fetchChatMessages();
-    const interval = setInterval(fetchChatMessages, 5000);
+
+    const interval = setInterval(
+      fetchChatMessages,
+      5000
+    );
+
     return () => clearInterval(interval);
   }, []);
 
@@ -267,12 +361,16 @@ function App() {
     e.preventDefault();
 
     if (!user) {
-      setChatMessage("Please login to send a message.");
+      setChatMessage(
+        "Please login to send a message."
+      );
       return;
     }
 
     if (!chatInput.trim()) {
-      setChatMessage("Please enter a message.");
+      setChatMessage(
+        "Please enter a message."
+      );
       return;
     }
 
@@ -284,18 +382,27 @@ function App() {
 
       await axios.post(
         `${API}/chat/demo`,
-        { message: chatInput.trim() },
         {
-          headers: { Authorization: `Bearer ${token}` }
+          message: chatInput.trim()
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
         }
       );
 
       setChatInput("");
-      setChatMessage("Message sent successfully!");
+      setChatMessage(
+        "Message sent successfully!"
+      );
+
       await fetchChatMessages();
+
     } catch (error) {
       setChatMessage(
-        error.response?.data?.message || "Unable to send message. Try again."
+        error.response?.data?.message ||
+        "Unable to send message. Try again."
       );
     } finally {
       setChatLoading(false);
@@ -316,11 +423,17 @@ function App() {
       setAskError("");
       setAskAnswer("");
 
-      const response = await axios.post(`${API}/ask`, {
-        question: askQuestion.trim()
-      });
+      const response = await axios.post(
+        `${API}/ask`,
+        {
+          question: askQuestion.trim()
+        }
+      );
 
-      setAskAnswer(response.data.answer || "No answer received.");
+      setAskAnswer(
+        response.data.answer || "No answer received."
+      );
+
     } catch (error) {
       setAskError(
         error.response?.data?.message ||
@@ -334,7 +447,9 @@ function App() {
   return (
     <div className="app">
       <nav className="navbar">
-        <h1>🏏 Krik<span>buzz</span> Live</h1>
+        <h1>
+          🏏 Krik<span>buzz</span> Live
+        </h1>
 
         <div className="nav-links">
           <a href="#home">Home</a>
@@ -347,8 +462,13 @@ function App() {
 
           {user ? (
             <>
-              <span className="welcome-user">Hi, {user.name}</span>
-              <button onClick={logout}>Logout</button>
+              <span className="welcome-user">
+                Hi, {user.name}
+              </span>
+
+              <button onClick={logout}>
+                Logout
+              </button>
             </>
           ) : (
             <button
@@ -364,7 +484,9 @@ function App() {
         </div>
       </nav>
 
-      {message && <p className="auth-message">{message}</p>}
+      {message && (
+        <p className="auth-message">{message}</p>
+      )}
 
       {showAuth && (
         <div className="auth-overlay">
@@ -376,7 +498,11 @@ function App() {
               ✕
             </button>
 
-            <h2>{isLogin ? "Welcome Back!" : "Create Account"}</h2>
+            <h2>
+              {isLogin
+                ? "Welcome Back!"
+                : "Create Account"}
+            </h2>
 
             <p>
               {isLogin
@@ -390,7 +516,9 @@ function App() {
                   type="text"
                   placeholder="Your Name"
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) =>
+                    setName(e.target.value)
+                  }
                   required
                 />
               )}
@@ -399,7 +527,9 @@ function App() {
                 type="email"
                 placeholder="Email Address"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) =>
+                  setEmail(e.target.value)
+                }
                 required
               />
 
@@ -407,17 +537,29 @@ function App() {
                 type="password"
                 placeholder="Password"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) =>
+                  setPassword(e.target.value)
+                }
                 required
               />
 
-              <button type="submit" disabled={loading}>
-                {loading ? "Please wait..." : isLogin ? "Login" : "Sign Up"}
+              <button
+                type="submit"
+                disabled={loading}
+              >
+                {loading
+                  ? "Please wait..."
+                  : isLogin
+                  ? "Login"
+                  : "Sign Up"}
               </button>
             </form>
 
             <p className="auth-switch">
-              {isLogin ? "Don't have an account?" : "Already have an account?"}
+              {isLogin
+                ? "Don't have an account?"
+                : "Already have an account?"}
+
               <button
                 onClick={() => {
                   setIsLogin(!isLogin);
@@ -433,22 +575,36 @@ function App() {
 
       <main>
         <section className="hero" id="home">
-          <p className="live-label">● MATCH CENTRE</p>
+          <p className="live-label">
+            ● MATCH CENTRE
+          </p>
+
           <h2>Every Ball. Every Moment.</h2>
-          <p>Experience cricket like never before.</p>
+
+          <p>
+            Experience cricket like never before.
+          </p>
         </section>
 
         <section className="score-card" id="score">
           <div className="match-heading">
-            <span>INTERNATIONAL • DEMO MATCH</span>
-            <span className="live-tag completed-tag">COMPLETED</span>
+            <span>
+              INTERNATIONAL • DEMO MATCH
+            </span>
+
+            <span className="live-tag completed-tag">
+              COMPLETED
+            </span>
           </div>
 
           <h2>India vs Australia</h2>
 
           <div className="match-result">
             🏆 India won by 10 runs!
-            <p>India: 253/4 | Australia: 243/6</p>
+
+            <p>
+              India: 253/4 | Australia: 243/6
+            </p>
           </div>
 
           {matchError ? (
@@ -459,7 +615,11 @@ function App() {
                 <div>
                   <div className="flag">🇮🇳</div>
                   <h3>INDIA</h3>
-                  <strong>{india.runs}/{india.wickets}</strong>
+
+                  <strong>
+                    {india.runs}/{india.wickets}
+                  </strong>
+
                   <p>{india.overs} Overs</p>
                 </div>
 
@@ -468,21 +628,40 @@ function App() {
                 <div>
                   <div className="flag">🇦🇺</div>
                   <h3>AUSTRALIA</h3>
-                  <strong>{australia.runs}/{australia.wickets}</strong>
+
+                  <strong>
+                    {australia.runs}/{australia.wickets}
+                  </strong>
+
                   <p>{australia.overs} Overs</p>
                 </div>
               </div>
 
               <div className="match-info">
-                <p>Match Status: <b>Completed</b></p>
-                <p>Winner: <b>India</b></p>
-                <p>Winning Margin: <b>10 runs</b></p>
-                <p>India Run Rate: <b>{india.runRate}</b></p>
-                <p>Australia Run Rate: <b>{australia.runRate}</b></p>
+                <p>
+                  Match Status: <b>Completed</b>
+                </p>
+
+                <p>
+                  Winner: <b>India</b>
+                </p>
+
+                <p>
+                  Winning Margin: <b>10 runs</b>
+                </p>
+
+                <p>
+                  India Run Rate: <b>{india.runRate}</b>
+                </p>
+
+                <p>
+                  Australia Run Rate: <b>{australia.runRate}</b>
+                </p>
               </div>
 
               <div className="over-section">
                 <h3>Recent Balls</h3>
+
                 <div className="balls">
                   {currentOverBalls.map((ball) => (
                     <span key={ball._id || ball.seq}>
@@ -496,17 +675,27 @@ function App() {
         </section>
 
         <section className="commentary" id="commentary">
-          <h2>🏏 Ball-by-Ball Commentary</h2>
+          <h2>
+            🏏 Ball-by-Ball Commentary
+          </h2>
 
           {recentCommentary.length === 0 ? (
-            <p>Waiting for match deliveries...</p>
+            <p>
+              Waiting for match deliveries...
+            </p>
           ) : (
             recentCommentary.map((ball) => (
-              <div className="comment" key={ball._id || ball.seq}>
+              <div
+                className="comment"
+                key={ball._id || ball.seq}
+              >
                 <b>
-                  {ball.innings === 1 ? "India" : "Australia"} •{" "}
-                  {ball.over}.{ball.ball} Overs
+                  {ball.innings === 1
+                    ? "India"
+                    : "Australia"}{" "}
+                  • {ball.over}.{ball.ball} Overs
                 </b>
+
                 <p>{ball.commentary}</p>
               </div>
             ))
@@ -514,27 +703,35 @@ function App() {
         </section>
 
         {/* Predictions - Match Completed */}
-        <section className="prediction-section" id="predictions">
+        <section
+          className="prediction-section"
+          id="predictions"
+        >
           <h2>🎯 Match Predictions</h2>
 
           <div className="match-result">
             🏆 Match Completed!
+
             <p>India won by 10 runs.</p>
           </div>
 
           <h3>Predictions Closed</h3>
+
           <p>
             This match has ended. New predictions are no longer accepted.
           </p>
 
-          <h3>Submitted Predictions: {predictions.length}</h3>
+          <h3>
+            Submitted Predictions: {predictions.length}
+          </h3>
 
           {predictions.length === 0 ? (
             <p>No predictions submitted yet.</p>
           ) : (
             predictions.map((item) => (
               <p key={item._id}>
-                {item.userName} predicted {item.predictedRuns} runs
+                {item.userName} predicted{" "}
+                {item.predictedRuns} runs
               </p>
             ))
           )}
@@ -543,23 +740,33 @@ function App() {
         {/* Ask the Match */}
         <section className="ask-section" id="ask">
           <h2>🤖 Ask the Match</h2>
-          <p>Ask AI anything about the India vs Australia match!</p>
+
+          <p>
+            Ask AI anything about the India vs Australia match!
+          </p>
 
           <form onSubmit={askTheMatch}>
             <textarea
               placeholder="Example: How is India performing in this match?"
               value={askQuestion}
               maxLength={500}
-              onChange={(e) => setAskQuestion(e.target.value)}
+              onChange={(e) =>
+                setAskQuestion(e.target.value)
+              }
               rows={3}
             />
 
-            <button type="submit" disabled={askLoading}>
+            <button
+              type="submit"
+              disabled={askLoading}
+            >
               {askLoading ? "Thinking..." : "Ask AI"}
             </button>
           </form>
 
-          {askError && <p className="ask-error">{askError}</p>}
+          {askError && (
+            <p className="ask-error">{askError}</p>
+          )}
 
           {askAnswer && (
             <div className="ask-answer">
@@ -570,27 +777,47 @@ function App() {
         </section>
 
         {/* Leaderboard */}
-        <section className="leaderboard-section" id="leaderboard">
+        <section
+          className="leaderboard-section"
+          id="leaderboard"
+        >
           <h2>🏆 Prediction Leaderboard</h2>
-          <p>Top cricket fans ranked by predictions submitted.</p>
+
+          <p>
+            Top cricket fans ranked by predictions submitted.
+          </p>
 
           {leaderboardError ? (
             <p>{leaderboardError}</p>
           ) : leaderboard.length === 0 ? (
-            <p>No predictions on the leaderboard yet.</p>
+            <p>
+              No predictions on the leaderboard yet.
+            </p>
           ) : (
             <div className="leaderboard-list">
               {leaderboard.map((item, index) => (
-                <div className="leaderboard-item" key={item._id}>
-                  <span className="leaderboard-rank">{index + 1}</span>
+                <div
+                  className="leaderboard-item"
+                  key={item._id}
+                >
+                  <span className="leaderboard-rank">
+                    {index + 1}
+                  </span>
+
                   <strong>{item.userName}</strong>
-                  <span>{item.totalPredictions} predictions</span>
+
+                  <span>
+                    {item.totalPredictions} predictions
+                  </span>
                 </div>
               ))}
             </div>
           )}
 
-          <button type="button" onClick={fetchLeaderboard}>
+          <button
+            type="button"
+            onClick={fetchLeaderboard}
+          >
             Refresh Leaderboard
           </button>
         </section>
@@ -598,19 +825,31 @@ function App() {
         {/* Fan Chat */}
         <section className="chat-section" id="chat">
           <h2>💬 Fan Chat</h2>
-          <p>Discuss every match moment with cricket fans!</p>
+
+          <p>
+            Discuss every match moment with cricket fans!
+          </p>
 
           <div className="chat-messages">
             {chatMessages.length === 0 ? (
-              <p>No messages yet. Start the conversation!</p>
+              <p>
+                No messages yet. Start the conversation!
+              </p>
             ) : (
               chatMessages.map((item) => (
-                <div className="chat-message" key={item._id}>
+                <div
+                  className="chat-message"
+                  key={item._id}
+                >
                   <strong>{item.userName}</strong>
+
                   <p>{item.message}</p>
+
                   <small>
                     {item.createdAt
-                      ? new Date(item.createdAt).toLocaleString()
+                      ? new Date(
+                          item.createdAt
+                        ).toLocaleString()
                       : ""}
                   </small>
                 </div>
@@ -624,17 +863,28 @@ function App() {
               placeholder="Write your message..."
               value={chatInput}
               maxLength={300}
-              onChange={(e) => setChatInput(e.target.value)}
+              onChange={(e) =>
+                setChatInput(e.target.value)
+              }
             />
 
-            <button type="submit" disabled={chatLoading}>
+            <button
+              type="submit"
+              disabled={chatLoading}
+            >
               {chatLoading ? "Sending..." : "Send"}
             </button>
           </form>
 
-          <p>{chatInput.length}/300 characters</p>
+          <p>
+            {chatInput.length}/300 characters
+          </p>
 
-          {chatMessage && <p className="chat-status">{chatMessage}</p>}
+          {chatMessage && (
+            <p className="chat-status">
+              {chatMessage}
+            </p>
+          )}
         </section>
 
         {/* Features */}
@@ -642,25 +892,33 @@ function App() {
           <div>
             🤖
             <h3>Ask the Match</h3>
-            <p>Ask AI about match statistics.</p>
+            <p>
+              Ask AI about match statistics.
+            </p>
           </div>
 
           <div>
             🎯
             <h3>Predictions</h3>
-            <p>View submitted match predictions.</p>
+            <p>
+              View submitted match predictions.
+            </p>
           </div>
 
           <div>
             🏆
             <h3>Leaderboard</h3>
-            <p>Compete with cricket fans.</p>
+            <p>
+              Compete with cricket fans.
+            </p>
           </div>
 
           <div>
             💬
             <h3>Fan Chat</h3>
-            <p>Discuss every match moment.</p>
+            <p>
+              Discuss every match moment.
+            </p>
           </div>
         </section>
       </main>
