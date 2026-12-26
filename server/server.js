@@ -1,3 +1,4 @@
+```javascript
 const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
@@ -89,8 +90,8 @@ async function startServer() {
 
     const PORT = process.env.PORT || 5000;
 
-    server.listen(PORT, "127.0.0.1", () => {
-      console.log("Krikbuzz Live running at http://127.0.0.1:" + PORT);
+    server.listen(PORT, "0.0.0.0", () => {
+      console.log("Krikbuzz Live running on port " + PORT);
       console.log("WebSocket path: /ws");
       console.log("Signup route: POST /api/auth/signup");
       console.log("Login route: POST /api/auth/login");
@@ -107,3 +108,4 @@ async function startServer() {
 }
 
 startServer();
+```
