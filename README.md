@@ -94,7 +94,16 @@ node server.js
 cd client
 npm run dev
 ```
+## 📸 Screenshots
 
+### Home & Live Score
+![Live Score](screenshot1.png)
+
+### Match Commentary
+![Commentary](screenshot2.png)
+
+### Fan Chat
+![Fan Chat](screenshot3.png)
 ## 👩‍💻 Developer
 
 **Vaishnavi**
